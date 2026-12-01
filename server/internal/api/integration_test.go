@@ -158,6 +158,39 @@ func (e *testEnv) setupAdmin(t *testing.T) string {
 	return token
 }
 
+func TestAPI_PlayerCSPIsScopedToSuccessfulHTML(t *testing.T) {
+	env := buildTestEnv(t)
+	_, err := env.mounts.Create(mount.CreateRequest{Name: "/radio", SourcePassword: "password123"})
+	require.NoError(t, err)
+
+	getPlayerNonce := func() string {
+		resp := env.do(t, http.MethodGet, "/player/radio", nil, nil)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		require.Equal(t, "text/html; charset=utf-8", resp.Header.Get("Content-Type"))
+		policy := resp.Header.Values("Content-Security-Policy")
+		require.Len(t, policy, 1)
+		rest, found := strings.CutPrefix(policy[0], "default-src 'none'; script-src 'nonce-")
+		require.True(t, found, policy[0])
+		nonce, _, found := strings.Cut(rest, "';")
+		require.True(t, found, policy[0])
+		require.NotEmpty(t, nonce)
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		assert.Contains(t, string(body), `<script nonce="`+nonce+`" type="text/babel">`)
+		assert.NotContains(t, string(body), "{{PLAYER_NONCE}}")
+		return nonce
+	}
+	assert.NotEqual(t, getPlayerNonce(), getPlayerNonce())
+
+	for path, status := range map[string]int{"/api/auth/setup": http.StatusOK, "/player/missing": http.StatusNotFound} {
+		resp := env.do(t, http.MethodGet, path, nil, nil)
+		resp.Body.Close()
+		assert.Equal(t, status, resp.StatusCode, path)
+		assert.Equal(t, []string{"default-src 'none'"}, resp.Header.Values("Content-Security-Policy"), path)
+	}
+}
+
 // ── Auth: /api/auth/setup ─────────────────────────────────────────────────────
 
 func TestAPI_SetupStatus_Required(t *testing.T) {
