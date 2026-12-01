@@ -19,6 +19,7 @@ cd kast
 ### Server
 
 ```bash
+make player-assets
 cd server
 cp kast.example.toml kast.toml
 # Edit kast.toml — at minimum set api_key and jwt_secret
@@ -51,7 +52,7 @@ The dashboard is available at `http://localhost:3000`. The server API runs at `h
    git checkout -b feature/my-change
    ```
 2. Keep changes focused — one logical change per PR.
-3. Run `go build ./...` and `go test ./...` in `server/` before pushing.
+3. Run `make player-assets` from the repository root, then `go build ./...` and `go test ./...` in `server/` before pushing.
 4. Run `npm run build` in `dashboard/` to catch TypeScript errors.
 5. Open a PR against `main` with a clear description of what changed and why.
 

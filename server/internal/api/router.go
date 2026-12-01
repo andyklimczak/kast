@@ -223,6 +223,7 @@ func NewApp(
 	})
 
 	ph := &handler.Player{Manager: mounts}
+	pub.Get("/player/assets/:file", ph.ServeAsset)
 	pub.Get("/player/:mount", ph.ServeHTTP)
 
 	pubh := &handler.Public{Mounts: mounts, DJManager: djm, Playlists: playlists, Scanner: scanner}

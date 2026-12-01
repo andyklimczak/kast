@@ -1,4 +1,4 @@
-.PHONY: all build server dashboard dev dev-server dev-dashboard lint test clean
+.PHONY: all build server player-assets dashboard dev dev-server dev-dashboard lint test clean
 
 # ── Build ─────────────────────────────────────────────────────────────────────
 
@@ -13,8 +13,11 @@ all: build
 
 build: server dashboard
 
-server:
+server: player-assets
 	cd server && go build -ldflags="$(LDFLAGS)" -o ../bin/kast ./cmd/kast
+
+player-assets:
+	cd server/player && npm ci --include=dev && npm run build
 
 dashboard:
 	cd dashboard && GIT_COMMIT=$(GIT_COMMIT) npm run build
@@ -30,7 +33,7 @@ docker-up:
 dev:
 	@$(MAKE) -j2 dev-server dev-dashboard
 
-dev-server:
+dev-server: player-assets
 	cd server && go run ./cmd/kast -config kast.toml
 
 dev-dashboard:
@@ -38,11 +41,11 @@ dev-dashboard:
 
 # ── Quality ───────────────────────────────────────────────────────────────────
 
-lint:
+lint: player-assets
 	cd server && go vet ./...
 	cd dashboard && npm run lint 2>/dev/null || true
 
-test:
+test: player-assets
 	cd server && go test -race -timeout 60s ./...
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

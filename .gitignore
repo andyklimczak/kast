@@ -2,6 +2,8 @@
 # ── Server ────────────────────────────────────────────────────────────────────
 bin/
 server/kast.toml
+server/player/node_modules/
+server/internal/api/handler/playerdist/
 server/data/hls/
 server/data/mounts/
 server/data/library/

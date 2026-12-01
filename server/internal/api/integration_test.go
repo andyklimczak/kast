@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gofiber/fiber/v2"
 	"github.com/riza/kast/internal/api"
 	"github.com/riza/kast/internal/apikey"
 	"github.com/riza/kast/internal/authmanager"
@@ -28,19 +29,18 @@ import (
 	"github.com/riza/kast/internal/source"
 	"github.com/riza/kast/internal/webrtcmanager"
 	"github.com/riza/kast/internal/ytimport"
-	"github.com/gofiber/fiber/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // testEnv bundles the Fiber app with its components for convenient test access.
 type testEnv struct {
-	app      *fiber.App
-	auth     *authmanager.Manager
-	mounts   *mount.Manager
+	app       *fiber.App
+	auth      *authmanager.Manager
+	mounts    *mount.Manager
 	playlists *playlist.Manager
-	keys     *apikey.Manager
-	adminJWT string // JWT for the test admin created in buildTestEnv
+	keys      *apikey.Manager
+	adminJWT  string // JWT for the test admin created in buildTestEnv
 }
 
 // buildTestEnv wires all components together and returns a ready-to-test env.
@@ -156,6 +156,43 @@ func (e *testEnv) setupAdmin(t *testing.T) string {
 	require.NoError(t, err)
 	e.adminJWT = token
 	return token
+}
+
+func TestAPI_PlayerCSPIsScopedToSuccessfulHTML(t *testing.T) {
+	env := buildTestEnv(t)
+	_, err := env.mounts.Create(mount.CreateRequest{Name: "/radio", SourcePassword: "password123"})
+	require.NoError(t, err)
+
+	resp := env.do(t, http.MethodGet, "/player/radio", nil, nil)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.Equal(t, "text/html; charset=utf-8", resp.Header.Get("Content-Type"))
+	assert.Equal(t, []string{"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; " +
+		"connect-src 'self'; media-src 'self' blob:; worker-src 'none'; " +
+		"base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}, resp.Header.Values("Content-Security-Policy"))
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	assert.Contains(t, string(body), `src="/player/assets/player.js"`)
+	assert.Contains(t, string(body), `href="/player/assets/player.css"`)
+
+	for _, tc := range []struct {
+		path        string
+		status      int
+		contentType string
+	}{
+		{"/api/auth/setup", http.StatusOK, "application/json"},
+		{"/player/missing", http.StatusNotFound, "application/json"},
+		{"/player/assets/player.js", http.StatusOK, "text/javascript; charset=utf-8"},
+		{"/player/assets/player.css", http.StatusOK, "text/css; charset=utf-8"},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			resp := env.do(t, http.MethodGet, tc.path, nil, nil)
+			defer resp.Body.Close()
+			assert.Equal(t, tc.status, resp.StatusCode)
+			assert.Equal(t, tc.contentType, resp.Header.Get("Content-Type"))
+			assert.Equal(t, []string{"default-src 'none'"}, resp.Header.Values("Content-Security-Policy"))
+		})
+	}
 }
 
 // ── Auth: /api/auth/setup ─────────────────────────────────────────────────────

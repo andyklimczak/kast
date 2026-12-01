@@ -30,14 +30,19 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: dashboard/package-lock.json
+          cache-dependency-path: |
+            server/player/package-lock.json
+            dashboard/package-lock.json
 
       - name: Install ffmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
-      - name: Build server
+      - name: Bundle standalone player
+        run: make player-assets
+
+      - name: Build and test server
         working-directory: server
-        run: go build ./...
+        run: go build ./... && go test ./...
 
       - name: Install dashboard dependencies
         working-directory: dashboard

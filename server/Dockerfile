@@ -1,3 +1,11 @@
+FROM node:22-alpine AS player
+WORKDIR /src/player
+COPY player/package.json player/package-lock.json ./
+RUN npm ci --include=dev
+COPY player/ ./
+COPY internal/api/handler/player.html /src/internal/api/handler/player.html
+RUN npm run build
+
 # ── Build stage ───────────────────────────────────────────────────────────────
 FROM golang:1.25-alpine AS builder
 
@@ -8,6 +16,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
+COPY --from=player /src/internal/api/handler/playerdist ./internal/api/handler/playerdist
 
 ARG VERSION=dev
 ARG GIT_COMMIT=unknown

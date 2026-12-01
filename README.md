@@ -89,7 +89,8 @@ The Makefile injects build metadata (`VERSION`, `GIT_COMMIT`, `BUILD_TIME`) into
 **Prerequisites:** Go 1.25+, Node.js 22+, ffmpeg
 
 ```bash
-# Server
+# Server (from the repository root)
+make player-assets
 cd server
 go run ./cmd/kast -config kast.toml
 
