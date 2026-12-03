@@ -301,9 +301,17 @@ function MountInfoTab({ mount, nowPlaying, onRefreshNowPlaying, history, onUpdat
                 </SelectContent>
               </Select>
             </div>
-            <label className="flex items-center gap-2 text-[12px] text-ink-200">
-              <input type="checkbox" checked={mp3Enabled} onChange={(e) => setMp3Enabled(e.target.checked)} />
-              Enable direct MP3 stream (experimental)
+            <label className="flex items-center justify-between gap-2 text-[12px] text-ink-200">
+              <span>Enable direct MP3 stream (experimental)</span>
+              <button
+                type="button" role="switch" aria-checked={mp3Enabled} disabled={saving}
+                onClick={() => setMp3Enabled((enabled) => !enabled)}
+                className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-k-500",
+                  mp3Enabled ? "bg-k-500" : "bg-ink-700")}
+              >
+                <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all",
+                  mp3Enabled ? "left-[18px]" : "left-0.5")} />
+              </button>
             </label>
             {audioChanged && (
               <p className="flex items-center gap-1.5 text-[11px] text-amber-400/80 font-mono">

@@ -14,7 +14,10 @@ test("a mount can opt in to a browser-playable direct MP3 stream", async ({ page
     await page.goto(`/mounts/${slug}`)
     await page.getByRole("tab", { name: "Info" }).click()
     await page.getByRole("button", { name: "Edit", exact: true }).click()
-    await page.getByRole("checkbox", { name: "Enable direct MP3 stream" }).check()
+    const mp3Toggle = page.getByRole("switch", { name: "Enable direct MP3 stream" })
+    await expect(mp3Toggle).not.toBeChecked()
+    await mp3Toggle.press("Space")
+    await expect(mp3Toggle).toBeChecked()
     await page.getByRole("button", { name: "Save Changes" }).click()
     await expect(page.getByText(url, { exact: true })).toBeVisible()
 
@@ -42,7 +45,9 @@ test("a mount can opt in to a browser-playable direct MP3 stream", async ({ page
     }), { timeout: 15_000 }).toEqual({ playing: true, error: null })
 
     await page.getByRole("button", { name: "Edit", exact: true }).click()
-    await page.getByRole("checkbox", { name: "Enable direct MP3 stream" }).uncheck()
+    await expect(mp3Toggle).toBeChecked()
+    await mp3Toggle.click()
+    await expect(mp3Toggle).not.toBeChecked()
     await page.getByRole("button", { name: "Save Changes" }).click()
     await expect(page.getByText(url, { exact: true })).toHaveCount(0)
     expect((await request.get(url)).status()).toBe(404)
