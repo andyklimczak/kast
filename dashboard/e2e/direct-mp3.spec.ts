@@ -14,7 +14,7 @@ test("a mount can opt in to a browser-playable direct MP3 stream", async ({ page
     await page.goto(`/mounts/${slug}`)
     await page.getByRole("tab", { name: "Info" }).click()
     await page.getByRole("button", { name: "Edit", exact: true }).click()
-    const mp3Toggle = page.getByRole("switch", { name: "Enable direct MP3 stream" })
+    const mp3Toggle = page.getByRole("switch", { name: "Enable direct MP3 stream", exact: true })
     await expect(mp3Toggle).not.toBeChecked()
     await mp3Toggle.press("Space")
     await expect(mp3Toggle).toBeChecked()

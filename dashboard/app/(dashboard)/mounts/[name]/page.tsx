@@ -302,7 +302,7 @@ function MountInfoTab({ mount, nowPlaying, onRefreshNowPlaying, history, onUpdat
               </Select>
             </div>
             <label className="flex items-center justify-between gap-2 text-[12px] text-ink-200">
-              <span>Enable direct MP3 stream (experimental)</span>
+              <span>Enable direct MP3 stream</span>
               <button
                 type="button" role="switch" aria-checked={mp3Enabled} disabled={saving}
                 onClick={() => setMp3Enabled((enabled) => !enabled)}
